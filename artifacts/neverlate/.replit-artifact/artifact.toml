@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "NEVERLATE.AI"
+version = "1.0.0"
+id = "artifacts/neverlate"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24157
+
+[services.development]
+run = "pnpm --filter @workspace/neverlate run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/neverlate", "run", "build" ]
+publicDir = "artifacts/neverlate/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24157"
+BASE_PATH = "/"

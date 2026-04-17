@@ -3,20 +3,25 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: NEVERLATE.AI API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: assignments
+    description: Assignment management
+  - name: dashboard
+    description: Dashboard summaries
+  - name: chat
+    description: AI chatbot
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +29,143 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /assignments:
+    get:
+      operationId: listAssignments
+      tags: [assignments]
+      summary: List all assignments
+      responses:
+        "200":
+          description: List of assignments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Assignment"
+    post:
+      operationId: createAssignment
+      tags: [assignments]
+      summary: Create a new assignment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAssignmentInput"
+      responses:
+        "201":
+          description: Created assignment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assignment"
+
+  /assignments/{id}:
+    get:
+      operationId: getAssignment
+      tags: [assignments]
+      summary: Get a single assignment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Assignment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assignment"
+        "404":
+          description: Not found
+    put:
+      operationId: updateAssignment
+      tags: [assignments]
+      summary: Update an assignment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAssignmentInput"
+      responses:
+        "200":
+          description: Updated assignment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assignment"
+    delete:
+      operationId: deleteAssignment
+      tags: [assignments]
+      summary: Delete an assignment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard summary stats
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/today:
+    get:
+      operationId: getTodaysPlan
+      tags: [dashboard]
+      summary: Get today's study plan recommendations
+      responses:
+        "200":
+          description: Today's recommended assignments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TodayRecommendation"
+
+  /chat:
+    post:
+      operationId: sendChatMessage
+      tags: [chat]
+      summary: Send a message to the AI chatbot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatMessageBody"
+      responses:
+        "200":
+          description: AI response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +176,181 @@ components:
       required:
         - status
 
+    Assignment:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        subject:
+          type: string
+        deadline:
+          type: string
+          format: date-time
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        estimatedHours:
+          type: number
+        completed:
+          type: boolean
+        priority:
+          type: string
+          enum: [high, medium, low]
+        priorityScore:
+          type: number
+        suggestedStartDate:
+          type: string
+          format: date-time
+        startDaysBeforeDeadline:
+          type: integer
+        daysUntilDeadline:
+          type: integer
+        isOverdue:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - subject
+        - deadline
+        - difficulty
+        - estimatedHours
+        - completed
+        - priority
+        - priorityScore
+        - suggestedStartDate
+        - startDaysBeforeDeadline
+        - daysUntilDeadline
+        - isOverdue
+        - createdAt
+
+    CreateAssignmentInput:
+      type: object
+      properties:
+        title:
+          type: string
+        subject:
+          type: string
+        deadline:
+          type: string
+          format: date-time
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        estimatedHours:
+          type: number
+      required:
+        - title
+        - subject
+        - deadline
+        - difficulty
+        - estimatedHours
+
+    UpdateAssignmentInput:
+      type: object
+      properties:
+        title:
+          type: string
+        subject:
+          type: string
+        deadline:
+          type: string
+          format: date-time
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        estimatedHours:
+          type: number
+        completed:
+          type: boolean
+
+    DashboardSummary:
+      type: object
+      properties:
+        totalAssignments:
+          type: integer
+        completedAssignments:
+          type: integer
+        overdueAssignments:
+          type: integer
+        dueTodayCount:
+          type: integer
+        dueThisWeekCount:
+          type: integer
+        highPriorityCount:
+          type: integer
+        bySubject:
+          type: array
+          items:
+            type: object
+            properties:
+              subject:
+                type: string
+              count:
+                type: integer
+            required:
+              - subject
+              - count
+        byDifficulty:
+          type: array
+          items:
+            type: object
+            properties:
+              difficulty:
+                type: string
+              count:
+                type: integer
+            required:
+              - difficulty
+              - count
+      required:
+        - totalAssignments
+        - completedAssignments
+        - overdueAssignments
+        - dueTodayCount
+        - dueThisWeekCount
+        - highPriorityCount
+        - bySubject
+        - byDifficulty
+
+    TodayRecommendation:
+      type: object
+      properties:
+        assignment:
+          $ref: "#/components/schemas/Assignment"
+        reason:
+          type: string
+        suggestedHours:
+          type: number
+      required:
+        - assignment
+        - reason
+        - suggestedHours
+
+    ChatMessageBody:
+      type: object
+      properties:
+        message:
+          type: string
+        context:
+          type: string
+          description: Optional context about current assignments
+      required:
+        - message
+
+    ChatResponse:
+      type: object
+      properties:
+        reply:
+          type: string
+        suggestions:
+          type: array
+          items:
+            type: string
+      required:
+        - reply
+        - suggestions
