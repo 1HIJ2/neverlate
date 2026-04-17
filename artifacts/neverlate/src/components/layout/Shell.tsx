@@ -1,9 +1,10 @@
 import { Link, useLocation } from "wouter";
-import { LayoutDashboard, ListTodo, CalendarDays, MessageSquareText } from "lucide-react";
+import { useClerk, useUser } from "@clerk/react";
+import { LayoutDashboard, ListTodo, CalendarDays, MessageSquareText, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navigation = [
-  { name: "Dashboard", href: "/", icon: LayoutDashboard },
+  { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "Assignments", href: "/assignments", icon: ListTodo },
   { name: "Calendar", href: "/calendar", icon: CalendarDays },
   { name: "Study Chat", href: "/chat", icon: MessageSquareText },
@@ -11,17 +12,21 @@ const navigation = [
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
+  const { signOut } = useClerk();
+  const { user } = useUser();
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       {/* Sidebar */}
       <div className="hidden w-64 border-r bg-card md:flex flex-col">
         <div className="flex h-16 shrink-0 items-center px-6 border-b">
-          <h1 className="text-xl font-bold tracking-tight text-primary">NEVERLATE.AI</h1>
+          <h1 className="text-xl font-bold tracking-tight text-primary" style={{ fontFamily: "'Outfit', sans-serif" }}>
+            NEVERLATE.AI
+          </h1>
         </div>
         <nav className="flex-1 space-y-1 px-3 py-4 overflow-y-auto">
           {navigation.map((item) => {
-            const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
+            const isActive = location.startsWith(item.href);
             return (
               <Link
                 key={item.name}
@@ -45,13 +50,37 @@ export function Shell({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
-        <div className="p-4 border-t">
-          <div className="bg-primary/5 rounded-lg p-4 text-sm">
-            <p className="font-medium text-primary mb-1">Stay on track</p>
-            <p className="text-muted-foreground text-xs leading-relaxed">
-              Your future self will thank you.
-            </p>
-          </div>
+
+        {/* User info and sign out */}
+        <div className="p-4 border-t space-y-3">
+          {user && (
+            <div className="flex items-center gap-3 px-1">
+              {user.imageUrl ? (
+                <img
+                  src={user.imageUrl}
+                  alt={user.firstName ?? "User"}
+                  className="h-8 w-8 rounded-full object-cover border border-border"
+                />
+              ) : (
+                <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center text-primary text-xs font-bold">
+                  {(user.firstName?.[0] ?? user.emailAddresses?.[0]?.emailAddress?.[0] ?? "U").toUpperCase()}
+                </div>
+              )}
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-foreground truncate">
+                  {user.firstName ? `${user.firstName} ${user.lastName ?? ""}`.trim() : user.emailAddresses?.[0]?.emailAddress}
+                </p>
+                <p className="text-xs text-muted-foreground truncate">Student</p>
+              </div>
+            </div>
+          )}
+          <button
+            onClick={() => signOut({ redirectUrl: "/" })}
+            className="w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm text-muted-foreground hover:text-destructive hover:bg-destructive/5 transition-colors"
+          >
+            <LogOut className="h-4 w-4" />
+            Sign out
+          </button>
         </div>
       </div>
 
